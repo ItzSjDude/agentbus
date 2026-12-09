@@ -1,0 +1,1 @@
+- Direct turns are told that edits land immediately in the person's folder.

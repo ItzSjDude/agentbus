@@ -135,11 +135,12 @@ func (a *API) mcp(w http.ResponseWriter, r *http.Request) {
 		if slices.Contains(mcpVersions, p.ProtocolVersion) {
 			v = p.ProtocolVersion
 		}
+		caller := callerOf(r)
 		reply(req.ID, map[string]any{
 			"protocolVersion": v,
 			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
 			"serverInfo":      map[string]any{"name": "agentbus", "version": a.cfg.Build.Version},
-			"instructions":    settings.ToolServerInstructions(callerOf(r).appliesAnywhere()),
+			"instructions":    settings.ToolServerInstructions(caller.Mode, caller.appliesAnywhere()),
 		}, nil)
 	case "ping":
 		reply(req.ID, map[string]any{}, nil)

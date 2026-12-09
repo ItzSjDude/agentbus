@@ -106,7 +106,7 @@ func TestMCPInitialize(t *testing.T) {
 	}
 	// [agent_api] apply is off by default, so apply_turn is not listed and
 	// the server's instructions do not offer it (0.5.1).
-	if got := dig(v, "result", "instructions"); got != settings.ToolServerInstructions(false) {
+	if got := dig(v, "result", "instructions"); got != settings.ToolServerInstructions("", false) {
 		t.Errorf("instructions with apply off: %v", got)
 	}
 	if code, _ := rpc(t, e, mcpWriteTok, `{"jsonrpc":"2.0","method":"notifications/initialized"}`); code != 202 {
@@ -381,5 +381,27 @@ func TestMCPAnnotations(t *testing.T) {
 		if a["destructiveHint"] != false || a["readOnlyHint"] != read {
 			t.Errorf("%s: %v", m["name"], a)
 		}
+	}
+}
+
+func TestMCPInitializeDescribesTurnWorkspace(t *testing.T) {
+	const init = `{"jsonrpc":"2.0","id":1,"method":"initialize"}`
+	for _, tt := range []struct {
+		mode, want, unwanted string
+	}{
+		{settings.ModeDirect, "Your edits take effect there immediately.", "your session's own copy"},
+		{settings.ModeCopy, "your session's own copy", "take effect there immediately"},
+		{settings.ModeSandbox, "your session's own copy", "take effect there immediately"},
+	} {
+		t.Run(tt.mode, func(t *testing.T) {
+			e := mcpEnvGrants(t, true, map[string]run.Grant{
+				mcpWriteTok: {Session: "s1", Turn: "t_1", Root: "s1", Mode: tt.mode},
+			})
+			code, v := rpc(t, e, mcpWriteTok, init)
+			got, _ := dig(v, "result", "instructions").(string)
+			if code != http.StatusOK || !strings.Contains(got, tt.want) || strings.Contains(got, tt.unwanted) {
+				t.Fatalf("initialize: %d, instructions %q", code, got)
+			}
+		})
 	}
 }

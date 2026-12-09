@@ -1128,7 +1128,7 @@ func (e *Engine) start(t turn) (*Turn, error) {
 	if ws == "" {
 		ws = t.session
 	}
-	hint = withTools(hint, t.session, ws, tools, apply)
+	hint = withTools(hint, t.session, ws, mode, tools, apply)
 	// Every walled turn is told where its scratch files go: the shared /tmp
 	// is not writable in the wall, and its own temp folder is.
 	if t.copy {
@@ -1161,7 +1161,7 @@ func (e *Engine) start(t turn) (*Turn, error) {
 	}
 	// The tool server gives its own instructions when the agent connects.
 	if tools {
-		text := settings.ToolServerInstructions(apply)
+		text := settings.ToolServerInstructions(mode, settings.MayApply(mode, perm, true))
 		added = append(added, event.Added{Kind: event.AddedMCPInstructions, Bytes: len(text), Text: text})
 	}
 	w, why := writesFor(h, t.folder, perm, e.cfg.Protect)

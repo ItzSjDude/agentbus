@@ -49,12 +49,12 @@ func agentText(name, description string) string {
 // it cannot (an agent reaches AgentBus through tools only), with the session
 // named in it. apply is [agent_api] apply: the text offers applying only
 // when the turn may, naming workspace as the workspace to apply.
-func withTools(text, session, workspace string, tools, apply bool) string {
-	how := settings.NoToolsText(apply)
+func withTools(text, session, workspace, mode string, tools, apply bool) string {
+	how := settings.NoToolsText(mode)
 	if tools {
-		how = settings.ToolsText(apply)
+		how = settings.ToolsText(mode, apply)
 	}
 	how = strings.ReplaceAll(how, "{session}", session)
 	how = strings.ReplaceAll(how, "{workspace}", workspace)
-	return strings.ReplaceAll(text, "{tools}", how)
+	return strings.ReplaceAll(settings.InstructionsForMode(text, mode), "{tools}", how)
 }

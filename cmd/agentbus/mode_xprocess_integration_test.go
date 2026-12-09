@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -58,6 +59,20 @@ func TestXProcModeReachesTheRemoteTurn(t *testing.T) {
 			raw, err := os.ReadFile(report)
 			return err == nil && json.Unmarshal(raw, &rep) == nil && rep.ToolsToken != ""
 		})
+		i := slices.Index(rep.Args, "--append-system-prompt")
+		if i < 0 || i+1 >= len(rep.Args) {
+			t.Fatal("the agent did not get a system prompt")
+		}
+		prompt := rep.Args[i+1]
+		if isolate {
+			if !strings.Contains(prompt, "Your edits stay in the copy.") {
+				t.Fatal("the Copy turn was not told where its edits land")
+			}
+		} else if !strings.Contains(prompt, "Your edits take effect there immediately.") ||
+			strings.Contains(prompt, "Your edits stay in the copy.") ||
+			strings.Contains(prompt, "The person applies your changes") {
+			t.Fatal("the Direct turn was not told where its edits land")
+		}
 		code, raw := x.get("/api/v0/sessions/" + st.Session)
 		var view struct {
 			Session struct {
